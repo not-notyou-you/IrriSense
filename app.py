@@ -1,8 +1,8 @@
 import streamlit as st
 from predictor import predict
 
-st.title("Machine Learning Model Deployment")
-st.write("Random Forest Regressor untuk memprediksi nilai 'N' berdasarkan data input.")
+st.title("NitroSense: Soil Nitrogen Prediction using Random Forest")
+st.write("A Random Forest machine learning model designed to predict soil nitrogen levels based on various soil characteristics and environmental parameters. This model helps in estimating soil fertility and supporting better agricultural decision-making..")
 
 # Input features
 air_temp = st.number_input('Air Temperature (C)', value=25.0)
