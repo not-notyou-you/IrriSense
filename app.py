@@ -2,18 +2,6 @@ import streamlit as st
 from predictor import predict
 import time
 
-<<<<<<< HEAD
-# Konfigurasi halaman
-st.set_page_config(
-    page_title="Soil Intelligence Dashboard",
-    page_icon="🌱",
-    layout="centered"
-)
-=======
-st.title("NitroSense: Soil Nitrogen Prediction using Random Forest")
-st.write("A Random Forest machine learning model designed to predict soil nitrogen levels based on various soil characteristics and environmental parameters. This model helps in estimating soil fertility and supporting better agricultural decision-making..")
->>>>>>> f5870553bd1fe2970c91e9df1106659e45b27d8b
-
 # CSS inline untuk styling modern
 st.markdown("""
 <style>
