@@ -47,6 +47,15 @@ st.markdown("""
         letter-spacing: 1px;
     }
     
+    .input-section {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 2rem;
+        margin: 2rem 0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
     .predict-btn-container {
         display: flex;
         justify-content: center;
@@ -185,7 +194,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# Section input dengan styling modern
+# Section input
 st.markdown('<div class="input-section">', unsafe_allow_html=True)
 st.markdown("### 🌡️ Soil & Environmental Parameters")
 
@@ -198,13 +207,12 @@ slider_configs = {
 }
 
 # Inisialisasi session state untuk nilai input
-if 'input_values' not in st.session_state:
-    st.session_state.input_values = {}
+if 'air_temp' not in st.session_state:
     for key in slider_configs:
-        st.session_state.input_values[key] = slider_configs[key]['default']
+        st.session_state[key] = slider_configs[key]['default']
 
 # Membuat slider dan input number untuk setiap parameter
-current_values = {}
+values = {}
 for key, config in slider_configs.items():
     col1, col2 = st.columns([3, 1])
     
@@ -214,11 +222,11 @@ for key, config in slider_configs.items():
             config['label'],
             min_value=config['min'],
             max_value=config['max'],
-            value=st.session_state.input_values[key],
+            value=st.session_state[key],
             step=config['step'],
             key=f"{key}_slider"
         )
-        current_values[key] = slider_value
+        values[key] = slider_value
     
     with col2:
         # Input number tanpa batas maksimal
@@ -226,33 +234,26 @@ for key, config in slider_configs.items():
             f"{config['label']} Value",
             min_value=None,
             max_value=None,
-            value=current_values[key],
+            value=slider_value,
             step=config['step'],
             key=f"{key}_input",
             label_visibility="collapsed"
         )
         
-        # Update nilai jika input manual berubah
-        if manual_input != current_values[key]:
+        # Sync antara slider dan input manual
+        if manual_input != slider_value:
             # Untuk slider, kita tetap batasi pada nilai maksimal
             clamped_value = min(max(manual_input, config['min']), config['max'])
-            current_values[key] = manual_input  # Simpan nilai asli untuk prediksi
-            st.session_state.input_values[key] = clamped_value  # Untuk slider
+            st.session_state[key] = clamped_value
             st.rerun()
-        else:
-            current_values[key] = slider_value
 
-# Update session state dengan nilai current
-for key in current_values:
-    st.session_state.input_values[key] = current_values[key]
-
-# Hitung interaksi menggunakan nilai current (bukan clamped)
-temp_pressure_interaction = current_values['air_temp'] * current_values['pressure']
-k_n_ratio = current_values['k'] / (current_values['air_temp'] + 1e-5)
+# Hitung interaksi
+temp_pressure_interaction = values['air_temp'] * values['pressure']
+k_n_ratio = values['k'] / (values['air_temp'] + 1e-5)
 
 st.markdown('</div>', unsafe_allow_html=True)
 
-# Tombol predict dengan styling yang diperbaiki
+# Tombol predict
 st.markdown("""
 <style>
     .stButton > button {
@@ -283,7 +284,7 @@ col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
     predict_clicked = st.button('🌱 Predict Nitrogen Soil Level')
 
-# Section hasil prediksi - SIMPLE VERSION tanpa session state kompleks
+# Section hasil prediksi - SEDERHANA dan LANGSUNG
 if predict_clicked:
     # Scroll ke hasil prediksi
     st.markdown("""
@@ -297,20 +298,29 @@ if predict_clicked:
     </script>
     """, unsafe_allow_html=True)
     
-    # Gunakan nilai current untuk prediksi
+    # Gunakan nilai aktual dari input untuk prediksi
+    actual_values = {
+        'air_temp': st.session_state.get(f"air_temp_input", values['air_temp']),
+        'wind_speed': st.session_state.get(f"wind_speed_input", values['wind_speed']),
+        'pressure': st.session_state.get(f"pressure_input", values['pressure']),
+        'k': st.session_state.get(f"k_input", values['k'])
+    }
+    
+    # Hitung ulang interaksi dengan nilai aktual
+    temp_pressure_interaction_actual = actual_values['air_temp'] * actual_values['pressure']
+    k_n_ratio_actual = actual_values['k'] / (actual_values['air_temp'] + 1e-5)
+    
     input_data = [
-        current_values['air_temp'], 
-        current_values['wind_speed'], 
-        current_values['pressure'], 
-        current_values['k'], 
-        temp_pressure_interaction, 
-        k_n_ratio
+        actual_values['air_temp'], 
+        actual_values['wind_speed'], 
+        actual_values['pressure'], 
+        actual_values['k'], 
+        temp_pressure_interaction_actual, 
+        k_n_ratio_actual
     ]
     
-    # Tampilkan debug info (opsional)
-    with st.expander("Debug Info"):
-        st.write("Input values:", current_values)
-        st.write("Input data for prediction:", input_data)
+    # Debug: Tampilkan input data
+    st.write("Debug Input Data:", input_data)
     
     try:
         result = predict(input_data)
@@ -393,7 +403,7 @@ if predict_clicked:
         
     except Exception as e:
         st.error(f"Error dalam melakukan prediksi: {str(e)}")
-        st.info("Pastikan model dan dependencies sudah terinstall dengan benar.")
+        st.info("Pastikan file predictor.py dan model sudah tersedia dengan benar.")
 
 # Footer informatif
 st.markdown("""
