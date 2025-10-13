@@ -48,15 +48,6 @@ st.markdown("""
         opacity: 0.9;
     }
     
-    .input-section {
-        background: #f8f9fa;
-        padding: 2rem;
-        border-radius: 15px;
-        border-left: 5px solid #2d5a2d;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    }
-    
     .section-title {
         font-size: 1.5rem;
         font-weight: 600;
@@ -90,33 +81,39 @@ st.markdown("""
         width: 120px;
     }
     
-    .predict-button {
-        background: linear-gradient(135deg, #2d5a2d 0%, #3a7a3a 100%);
-        color: white;
-        border: none;
-        padding: 1rem 2rem;
-        font-size: 1.1rem;
-        font-weight: 600;
-        border-radius: 10px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        width: 100%;
-        margin-top: 1rem;
+    /* STYLING SLIDER DENGAN GRADIASI COKLAT TANAH KE HIJAU */
+    .stSlider > div > div > div {
+        background: linear-gradient(90deg, #8B4513 0%, #A0522D 25%, #2E8B57 75%, #228B22 100%) !important;
     }
     
-    .predict-button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(45, 90, 45, 0.3);
+    .stSlider > div > div > div > div {
+        background-color: #1a3f1a !important;
+        border: 2px solid #ffffff !important;
     }
     
-    .result-section {
-        background: linear-gradient(135deg, #1a2f1a 0%, #2d4a2d 100%);
-        padding: 2rem;
-        border-radius: 15px;
-        color: white;
-        margin-top: 2rem;
-        animation: slideUp 0.8s ease-out;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    /* STYLING TOMBOL PREDICT */
+    .stButton > button {
+        background: linear-gradient(135deg, #1a3f1a 0%, #2d5a2d 100%) !important;
+        color: white !important;
+        border: none !important;
+        padding: 1rem 2rem !important;
+        font-size: 1.1rem !important;
+        font-weight: 600 !important;
+        border-radius: 10px !important;
+        cursor: pointer !important;
+        transition: all 0.3s ease !important;
+        width: 100% !important;
+        margin-top: 1rem !important;
+    }
+    
+    .stButton > button:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 20px rgba(45, 90, 45, 0.3) !important;
+        background: linear-gradient(135deg, #2d5a2d 0%, #3a7a3a 100%) !important;
+    }
+    
+    .stButton > button:active {
+        transform: translateY(0) !important;
     }
     
     @keyframes slideUp {
@@ -186,7 +183,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Section input parameters
-st.markdown('<div class="input-section">', unsafe_allow_html=True)
 st.markdown('<div class="section-title">Soil Parameter Input</div>', unsafe_allow_html=True)
 
 # Konfigurasi slider untuk setiap variabel
@@ -379,7 +375,6 @@ if predict_clicked:
     st.session_state.last_prediction = result
     
     with st.container():
-        st.markdown('<div class="result-section">', unsafe_allow_html=True)
         st.markdown('<div class="result-title">Nitrogen Prediction Result</div>', unsafe_allow_html=True)
         
         # Animasi count-up untuk nilai nitrogen
