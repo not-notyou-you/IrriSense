@@ -2,12 +2,14 @@ import streamlit as st
 from predictor import predict
 import time
 
+# Konfigurasi halaman
 st.set_page_config(
     page_title="Soil Intelligence Dashboard",
     page_icon="🌱",
     layout="centered"
 )
 
+# CSS inline untuk styling modern
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -43,6 +45,15 @@ st.markdown("""
         color: #88ccaa;
         font-weight: 300;
         letter-spacing: 1px;
+    }
+    
+    .input-section {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 2rem;
+        margin: 2rem 0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
     
     .predict-btn-container {
@@ -135,21 +146,15 @@ st.markdown("""
         background-color: #ffffff !important;
     }
     
-    /* Menghilangkan background color dan styling pada label min dan max slider */
+    /* Menghilangkan background color pada label min dan max slider */
     .stSlider > div > div > div > div > div:first-child,
     .stSlider > div > div > div > div > div:last-child {
         background-color: transparent !important;
         color: #88ccaa !important;
         font-size: 0.8rem !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-
-    .stSlider label {
-        background-color: transparent !important;
     }
     
-    /* Styling untuk number input yang lebih fleksibel */
+    /* Styling untuk number input */
     .stNumberInput > div > div > input {
         background: rgba(255, 255, 255, 0.1) !important;
         border: 1px solid rgba(255, 255, 255, 0.2) !important;
@@ -157,96 +162,7 @@ st.markdown("""
         border-radius: 8px !important;
     }
     
-    /* Menghilangkan background dari container slider */
-    .stSlider > div > div {
-        background-color: transparent !important;
-    }
-    
-    /* Target spesifik untuk angka min dan max slider */
-    div[data-testid="stSlider"] > div > div > div > div:first-child,
-    div[data-testid="stSlider"] > div > div > div > div:last-child {
-        background: transparent !important;
-        background-color: transparent !important;
-    }
-    
-    /* Memastikan teks slider transparan */
-    .stSlider > div > div > div > div > div {
-        background: transparent !important;
-        background-color: transparent !important;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-# Header dengan animasi
-st.markdown("""
-<div class="title-container">
-    <div class="main-title">Soil Intelligence Dashboard</div>
-    <div class="subtitle">Smart Nitrogen Prediction Powered by Random Forest</div>
-</div>
-""", unsafe_allow_html=True)
-
-# Section input dengan styling modern
-st.markdown('<div class="input-section">', unsafe_allow_html=True)
-st.markdown("### 🌡️ Soil & Environmental Parameters")
-
-# Konfigurasi slider dengan nilai default
-slider_configs = {
-    'air_temp': {'min': 13.89, 'max': 38.02, 'label': 'Air Temperature (°C)', 'step': 0.1, 'default': 25.0},
-    'wind_speed': {'min': 1.41, 'max': 19.85, 'label': 'Wind Speed (Km/h)', 'step': 0.1, 'default': 10.0},
-    'pressure': {'min': 101.00, 'max': 101.86, 'label': 'Pressure (KPa)', 'step': 0.01, 'default': 101.0},
-    'k': {'min': 5.00, 'max': 85.00, 'label': 'Potassium (K)', 'step': 0.1, 'default': 5.0}
-}
-
-# Inisialisasi session state untuk nilai input
-if 'air_temp' not in st.session_state:
-    for key in slider_configs:
-        st.session_state[key] = slider_configs[key]['default']
-
-values = {}
-for key, config in slider_configs.items():
-    col1, col2 = st.columns([3, 1])
-    
-    with col1:
-        # Slider dengan batas maksimal
-        slider_value = st.slider(
-            config['label'],
-            min_value=config['min'],
-            max_value=config['max'],
-            value=st.session_state[key],
-            step=config['step'],
-            key=f"{key}_slider"
-        )
-        values[key] = slider_value
-    
-    with col2:
-        # Input number tanpa batas maksimal (hanya untuk display)
-        manual_input = st.number_input(
-            f"{config['label']} Value",
-            min_value=None,  # Tidak ada batas minimal
-            max_value=None,  # Tidak ada batas maksimal
-            value=slider_value,  # Tetap menggunakan nilai dari slider
-            step=config['step'],
-            key=f"{key}_input",
-            label_visibility="collapsed"
-        )
-        
-        # Jika input manual berbeda dengan slider value, update session state
-        # Tapi slider tetap akan membatasi nilai pada batas maksimalnya
-        if manual_input != slider_value:
-            # Untuk slider, kita tetap batasi pada nilai maksimal
-            clamped_value = min(max(manual_input, config['min']), config['max'])
-            st.session_state[key] = clamped_value
-            st.rerun()
-
-# Hitung interaksi
-temp_pressure_interaction = values['air_temp'] * values['pressure']
-k_n_ratio = values['k'] / (values['air_temp'] + 1e-5)
-
-st.markdown('</div>', unsafe_allow_html=True)
-
-# Tombol predict dengan styling yang diperbaiki
-st.markdown("""
-<style>
+    /* Tombol predict styling */
     .stButton > button {
         background: linear-gradient(45deg, #8B4513, #32CD32) !important;
         border: none !important;
@@ -270,77 +186,120 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Container untuk tombol yang terpusat
+# Inisialisasi session state
+if 'prediction_made' not in st.session_state:
+    st.session_state.prediction_made = False
+if 'prediction_result' not in st.session_state:
+    st.session_state.prediction_result = None
+if 'input_values' not in st.session_state:
+    st.session_state.input_values = {}
+
+# Header dengan animasi
+st.markdown("""
+<div class="title-container">
+    <div class="main-title">Soil Intelligence Dashboard</div>
+    <div class="subtitle">Smart Nitrogen Prediction Powered by Random Forest</div>
+</div>
+""", unsafe_allow_html=True)
+
+# Section input
+st.markdown("### 🌡️ Soil & Environmental Parameters")
+
+# Konfigurasi parameter
+slider_configs = {
+    'air_temp': {'min': 13.89, 'max': 38.02, 'label': 'Air Temperature (°C)', 'step': 0.1, 'default': 25.0},
+    'wind_speed': {'min': 1.41, 'max': 19.85, 'label': 'Wind Speed (Km/h)', 'step': 0.1, 'default': 10.0},
+    'pressure': {'min': 101.00, 'max': 101.86, 'label': 'Pressure (KPa)', 'step': 0.01, 'default': 101.0},
+    'k': {'min': 5.00, 'max': 85.00, 'label': 'Potassium (K)', 'step': 0.1, 'default': 5.0}
+}
+
+# Input parameters dengan cara yang lebih kompatibel
+input_values = {}
+
+for key, config in slider_configs.items():
+    col1, col2 = st.columns([3, 1])
+    
+    with col1:
+        # Gunakan key yang unik untuk setiap slider
+        slider_value = st.slider(
+            config['label'],
+            min_value=float(config['min']),
+            max_value=float(config['max']),
+            value=float(config['default']),
+            step=float(config['step']),
+            key=f"slider_{key}"
+        )
+    
+    with col2:
+        # Input number dengan batas yang lebih longgar
+        manual_input = st.number_input(
+            f"{config['label']}",
+            value=float(slider_value),
+            step=float(config['step']),
+            key=f"input_{key}",
+            label_visibility="collapsed"
+        )
+    
+    # Simpan nilai yang akan digunakan untuk prediksi
+    input_values[key] = manual_input
+
+# Hitung interaksi
+temp_pressure_interaction = input_values['air_temp'] * input_values['pressure']
+k_n_ratio = input_values['k'] / (input_values['air_temp'] + 1e-5)
+
+# Tombol predict
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
-    predict_clicked = st.button('🌱 Predict Nitrogen Soil Level')
+    predict_clicked = st.button('🌱 Predict Nitrogen Soil Level', use_container_width=True)
 
-# Section hasil prediksi
+# Handle prediksi
 if predict_clicked:
-    # Scroll ke hasil prediksi dengan animasi yang lebih smooth
-    st.markdown("""
-    <script>
-        function scrollToResults() {
-            const resultsSection = document.querySelector('[data-testid="stVerticalBlock"]');
-            if (resultsSection) {
-                const elements = resultsSection.querySelectorAll('*');
-                let targetElement = null;
-                
-                // Cari elemen yang berisi hasil prediksi
-                for (let element of elements) {
-                    if (element.textContent && element.textContent.includes('Soil Analysis Results')) {
-                        targetElement = element;
-                        break;
-                    }
-                }
-                
-                if (targetElement) {
-                    targetElement.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                } else {
-                    // Fallback: scroll ke bawah
-                    window.scrollTo({
-                        top: document.body.scrollHeight,
-                        behavior: 'smooth'
-                    });
-                }
-            }
-        }
+    try:
+        # Siapkan data input
+        input_data = [
+            input_values['air_temp'], 
+            input_values['wind_speed'], 
+            input_values['pressure'], 
+            input_values['k'], 
+            temp_pressure_interaction, 
+            k_n_ratio
+        ]
         
-        // Tunggu sebentar untuk memastikan konten sudah ter-render
-        setTimeout(scrollToResults, 500);
-    </script>
-    """, unsafe_allow_html=True)
-    
-    # Gunakan nilai aktual dari input (bukan nilai clamped) untuk prediksi
-    actual_values = {
-        'air_temp': st.session_state.get(f"air_temp_input", values['air_temp']),
-        'wind_speed': st.session_state.get(f"wind_speed_input", values['wind_speed']),
-        'pressure': st.session_state.get(f"pressure_input", values['pressure']),
-        'k': st.session_state.get(f"k_input", values['k'])
-    }
-    
-    # Hitung ulang interaksi dengan nilai aktual
-    temp_pressure_interaction_actual = actual_values['air_temp'] * actual_values['pressure']
-    k_n_ratio_actual = actual_values['k'] / (actual_values['air_temp'] + 1e-5)
-    
-    input_data = [
-        actual_values['air_temp'], 
-        actual_values['wind_speed'], 
-        actual_values['pressure'], 
-        actual_values['k'], 
-        temp_pressure_interaction_actual, 
-        k_n_ratio_actual
-    ]
-    
-    result = predict(input_data)
+        # Debug info (bisa dihapus di production)
+        st.session_state.debug_input = input_data
+        
+        # Panggil fungsi predict
+        result = predict(input_data)
+        
+        # Simpan hasil ke session state
+        st.session_state.prediction_made = True
+        st.session_state.prediction_result = result
+        st.session_state.input_values = input_values.copy()
+        
+        # Scroll script
+        st.markdown("""
+        <script>
+            setTimeout(function() {
+                window.scrollTo({
+                    top: document.body.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 100);
+        </script>
+        """, unsafe_allow_html=True)
+        
+    except Exception as e:
+        st.error(f"Error dalam melakukan prediksi: {str(e)}")
+        st.session_state.prediction_made = False
+
+# Tampilkan hasil prediksi jika ada
+if st.session_state.prediction_made and st.session_state.prediction_result is not None:
+    result = st.session_state.prediction_result
     
     # Normalisasi hasil untuk progress bar (0-140)
     progress_percentage = min(result / 140.0, 1.0)
     
-    # Tentukan kategori tanah dengan informasi lengkap
+    # Tentukan kategori tanah
     if result <= 20:
         category = "Very Poor Nitrogen Soil"
         category_class = "very-poor"
@@ -372,13 +331,13 @@ if predict_clicked:
         tips = "Stop N fertilizers; grow nitrogen-consuming crops; apply compost with high C:N ratio."
         nitrogen_range = "121 – 140+"
     
-    # Tampilkan hasil dengan animasi
+    # Tampilkan hasil
     st.markdown("### 📊 Soil Analysis Results")
     
     # Animasi count-up untuk nilai nitrogen
-    placeholder = st.empty()
+    nitrogen_placeholder = st.empty()
     for i in range(0, int(result) + 1, max(1, int(result / 50))):
-        placeholder.markdown(f'<div class="nitrogen-value">{i:.1f} N</div>', unsafe_allow_html=True)
+        nitrogen_placeholder.markdown(f'<div class="nitrogen-value">{i:.1f} N</div>', unsafe_allow_html=True)
         time.sleep(0.03)
     
     # Progress bar animasi
@@ -400,7 +359,7 @@ if predict_clicked:
         bar_placeholder.markdown(bar_html, unsafe_allow_html=True)
         time.sleep(0.02)
     
-    # Tampilkan kategori dan rekomendasi dengan informasi lengkap
+    # Tampilkan kategori dan rekomendasi
     st.markdown(f"""
     <div class="category-card {category_class}">
         <div class="category-title">{category}</div>
@@ -412,8 +371,16 @@ if predict_clicked:
         </div>
     </div>
     """, unsafe_allow_html=True)
+    
+    # Tombol untuk reset prediksi
+    col1, col2, col3 = st.columns([1, 2, 1])
+    with col2:
+        if st.button('🔄 Make New Prediction', use_container_width=True):
+            st.session_state.prediction_made = False
+            st.session_state.prediction_result = None
+            st.rerun()
 
-# Footer informatif
+# Footer
 st.markdown("""
 <div style="text-align: center; margin-top: 3rem; color: #88ccaa; font-size: 0.9rem;">
     <hr style="border: 0.5px solid rgba(255, 255, 255, 0.1); margin: 2rem 0;">
