@@ -47,15 +47,6 @@ st.markdown("""
         letter-spacing: 1px;
     }
     
-    .input-section {
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(10px);
-        border-radius: 15px;
-        padding: 2rem;
-        margin: 2rem 0;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    
     .predict-btn-container {
         display: flex;
         justify-content: center;
@@ -186,14 +177,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Inisialisasi session state
-if 'prediction_made' not in st.session_state:
-    st.session_state.prediction_made = False
-if 'prediction_result' not in st.session_state:
-    st.session_state.prediction_result = None
-if 'input_values' not in st.session_state:
-    st.session_state.input_values = {}
-
 # Header dengan animasi
 st.markdown("""
 <div class="title-container">
@@ -202,10 +185,11 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# Section input
+# Section input dengan styling modern
+st.markdown('<div class="input-section">', unsafe_allow_html=True)
 st.markdown("### 🌡️ Soil & Environmental Parameters")
 
-# Konfigurasi parameter
+# Konfigurasi slider dengan nilai default
 slider_configs = {
     'air_temp': {'min': 13.89, 'max': 38.02, 'label': 'Air Temperature (°C)', 'step': 0.1, 'default': 25.0},
     'wind_speed': {'min': 1.41, 'max': 19.85, 'label': 'Wind Speed (Km/h)', 'step': 0.1, 'default': 10.0},
@@ -213,174 +197,205 @@ slider_configs = {
     'k': {'min': 5.00, 'max': 85.00, 'label': 'Potassium (K)', 'step': 0.1, 'default': 5.0}
 }
 
-# Input parameters dengan cara yang lebih kompatibel
-input_values = {}
+# Inisialisasi session state untuk nilai input
+if 'input_values' not in st.session_state:
+    st.session_state.input_values = {}
+    for key in slider_configs:
+        st.session_state.input_values[key] = slider_configs[key]['default']
 
+# Membuat slider dan input number untuk setiap parameter
+current_values = {}
 for key, config in slider_configs.items():
     col1, col2 = st.columns([3, 1])
     
     with col1:
-        # Gunakan key yang unik untuk setiap slider
+        # Slider dengan batas maksimal
         slider_value = st.slider(
             config['label'],
-            min_value=float(config['min']),
-            max_value=float(config['max']),
-            value=float(config['default']),
-            step=float(config['step']),
-            key=f"slider_{key}"
+            min_value=config['min'],
+            max_value=config['max'],
+            value=st.session_state.input_values[key],
+            step=config['step'],
+            key=f"{key}_slider"
         )
+        current_values[key] = slider_value
     
     with col2:
-        # Input number dengan batas yang lebih longgar
+        # Input number tanpa batas maksimal
         manual_input = st.number_input(
-            f"{config['label']}",
-            value=float(slider_value),
-            step=float(config['step']),
-            key=f"input_{key}",
+            f"{config['label']} Value",
+            min_value=None,
+            max_value=None,
+            value=current_values[key],
+            step=config['step'],
+            key=f"{key}_input",
             label_visibility="collapsed"
         )
+        
+        # Update nilai jika input manual berubah
+        if manual_input != current_values[key]:
+            # Untuk slider, kita tetap batasi pada nilai maksimal
+            clamped_value = min(max(manual_input, config['min']), config['max'])
+            current_values[key] = manual_input  # Simpan nilai asli untuk prediksi
+            st.session_state.input_values[key] = clamped_value  # Untuk slider
+            st.rerun()
+        else:
+            current_values[key] = slider_value
+
+# Update session state dengan nilai current
+for key in current_values:
+    st.session_state.input_values[key] = current_values[key]
+
+# Hitung interaksi menggunakan nilai current (bukan clamped)
+temp_pressure_interaction = current_values['air_temp'] * current_values['pressure']
+k_n_ratio = current_values['k'] / (current_values['air_temp'] + 1e-5)
+
+st.markdown('</div>', unsafe_allow_html=True)
+
+# Tombol predict dengan styling yang diperbaiki
+st.markdown("""
+<style>
+    .stButton > button {
+        background: linear-gradient(45deg, #8B4513, #32CD32) !important;
+        border: none !important;
+        color: white !important;
+        padding: 12px 40px !important;
+        border-radius: 25px !important;
+        font-weight: 700 !important;
+        font-size: 1.1rem !important;
+        cursor: pointer !important;
+        transition: all 0.3s ease !important;
+        width: auto !important;
+        min-width: 250px !important;
+        box-shadow: 0 4px 15px rgba(50, 205, 50, 0.3) !important;
+    }
     
-    # Simpan nilai yang akan digunakan untuk prediksi
-    input_values[key] = manual_input
+    .stButton > button:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 20px rgba(50, 205, 50, 0.4) !important;
+        background: linear-gradient(45deg, #CD853F, #228B22) !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
-# Hitung interaksi
-temp_pressure_interaction = input_values['air_temp'] * input_values['pressure']
-k_n_ratio = input_values['k'] / (input_values['air_temp'] + 1e-5)
-
-# Tombol predict
+# Container untuk tombol yang terpusat
 col1, col2, col3 = st.columns([1, 2, 1])
 with col2:
-    predict_clicked = st.button('🌱 Predict Nitrogen Soil Level', use_container_width=True)
+    predict_clicked = st.button('🌱 Predict Nitrogen Soil Level')
 
-# Handle prediksi
+# Section hasil prediksi - SIMPLE VERSION tanpa session state kompleks
 if predict_clicked:
+    # Scroll ke hasil prediksi
+    st.markdown("""
+    <script>
+        setTimeout(function() {
+            window.scrollTo({
+                top: document.body.scrollHeight,
+                behavior: 'smooth'
+            });
+        }, 100);
+    </script>
+    """, unsafe_allow_html=True)
+    
+    # Gunakan nilai current untuk prediksi
+    input_data = [
+        current_values['air_temp'], 
+        current_values['wind_speed'], 
+        current_values['pressure'], 
+        current_values['k'], 
+        temp_pressure_interaction, 
+        k_n_ratio
+    ]
+    
+    # Tampilkan debug info (opsional)
+    with st.expander("Debug Info"):
+        st.write("Input values:", current_values)
+        st.write("Input data for prediction:", input_data)
+    
     try:
-        # Siapkan data input
-        input_data = [
-            input_values['air_temp'], 
-            input_values['wind_speed'], 
-            input_values['pressure'], 
-            input_values['k'], 
-            temp_pressure_interaction, 
-            k_n_ratio
-        ]
-        
-        # Debug info (bisa dihapus di production)
-        st.session_state.debug_input = input_data
-        
-        # Panggil fungsi predict
         result = predict(input_data)
         
-        # Simpan hasil ke session state
-        st.session_state.prediction_made = True
-        st.session_state.prediction_result = result
-        st.session_state.input_values = input_values.copy()
+        # Normalisasi hasil untuk progress bar (0-140)
+        progress_percentage = min(result / 140.0, 1.0)
         
-        # Scroll script
-        st.markdown("""
-        <script>
-            setTimeout(function() {
-                window.scrollTo({
-                    top: document.body.scrollHeight,
-                    behavior: 'smooth'
-                });
-            }, 100);
-        </script>
+        # Tentukan kategori tanah dengan informasi lengkap
+        if result <= 20:
+            category = "Very Poor Nitrogen Soil"
+            category_class = "very-poor"
+            description = "Extremely deficient in nitrogen; plants appear pale green or yellowish."
+            tips = "Apply composted manure or green manure crops; rotate with legumes; avoid overwatering."
+            nitrogen_range = "0 – 20"
+        elif result <= 50:
+            category = "Low Nitrogen Soil"
+            category_class = "low"
+            description = "Low nitrogen levels; yields below optimal."
+            tips = "Use balanced NPK fertilizers; return crop residues; practice mulching."
+            nitrogen_range = "21 – 50"
+        elif result <= 90:
+            category = "Moderate Nitrogen Soil (Optimal Range)"
+            category_class = "moderate"
+            description = "Ideal nitrogen level for most crops; healthy growth and yield."
+            tips = "Maintain through moderate fertilization and crop rotation; test soil regularly."
+            nitrogen_range = "51 – 90"
+        elif result <= 120:
+            category = "High Nitrogen Soil"
+            category_class = "high"
+            description = "Excess nitrogen; excessive leaf growth, reduced fruiting."
+            tips = "Reduce nitrogen fertilizers; add carbon-rich matter; irrigate moderately."
+            nitrogen_range = "91 – 120"
+        else:
+            category = "Excessive Nitrogen Soil (Overfertilized)"
+            category_class = "excessive"
+            description = "Overfertilized; salt buildup, root inhibition, biological inactivity."
+            tips = "Stop N fertilizers; grow nitrogen-consuming crops; apply compost with high C:N ratio."
+            nitrogen_range = "121 – 140+"
+        
+        # Tampilkan hasil dengan animasi
+        st.markdown("### 📊 Soil Analysis Results")
+        
+        # Animasi count-up untuk nilai nitrogen
+        placeholder = st.empty()
+        for i in range(0, int(result) + 1, max(1, int(result / 50))):
+            placeholder.markdown(f'<div class="nitrogen-value">{i:.1f} N</div>', unsafe_allow_html=True)
+            time.sleep(0.03)
+        
+        # Progress bar animasi
+        st.markdown("### Soil Nitrogen Level")
+        bar_placeholder = st.empty()
+        
+        # Animasikan progress bar
+        for i in range(0, 101, 2):
+            current_progress = progress_percentage * (i / 100.0)
+            bar_html = f"""
+            <div class="soil-bar-container">
+                <div class="soil-bar-fill" style="width: {current_progress * 100:.1f}%;"></div>
+            </div>
+            <div class="bar-labels">
+                <span>0 (Min)</span>
+                <span>140 (Max)</span>
+            </div>
+            """
+            bar_placeholder.markdown(bar_html, unsafe_allow_html=True)
+            time.sleep(0.02)
+        
+        # Tampilkan kategori dan rekomendasi dengan informasi lengkap
+        st.markdown(f"""
+        <div class="category-card {category_class}">
+            <div class="category-title">{category}</div>
+            <div><strong>Nitrogen Range:</strong> {nitrogen_range}</div>
+            <div><strong>Description:</strong> {description}</div>
+            <div class="tips-section">
+                <strong>🌿 Tips & Recommendations:</strong><br>
+                {tips}
+            </div>
+        </div>
         """, unsafe_allow_html=True)
         
     except Exception as e:
         st.error(f"Error dalam melakukan prediksi: {str(e)}")
-        st.session_state.prediction_made = False
+        st.info("Pastikan model dan dependencies sudah terinstall dengan benar.")
 
-# Tampilkan hasil prediksi jika ada
-if st.session_state.prediction_made and st.session_state.prediction_result is not None:
-    result = st.session_state.prediction_result
-    
-    # Normalisasi hasil untuk progress bar (0-140)
-    progress_percentage = min(result / 140.0, 1.0)
-    
-    # Tentukan kategori tanah
-    if result <= 20:
-        category = "Very Poor Nitrogen Soil"
-        category_class = "very-poor"
-        description = "Extremely deficient in nitrogen; plants appear pale green or yellowish."
-        tips = "Apply composted manure or green manure crops; rotate with legumes; avoid overwatering."
-        nitrogen_range = "0 – 20"
-    elif result <= 50:
-        category = "Low Nitrogen Soil"
-        category_class = "low"
-        description = "Low nitrogen levels; yields below optimal."
-        tips = "Use balanced NPK fertilizers; return crop residues; practice mulching."
-        nitrogen_range = "21 – 50"
-    elif result <= 90:
-        category = "Moderate Nitrogen Soil (Optimal Range)"
-        category_class = "moderate"
-        description = "Ideal nitrogen level for most crops; healthy growth and yield."
-        tips = "Maintain through moderate fertilization and crop rotation; test soil regularly."
-        nitrogen_range = "51 – 90"
-    elif result <= 120:
-        category = "High Nitrogen Soil"
-        category_class = "high"
-        description = "Excess nitrogen; excessive leaf growth, reduced fruiting."
-        tips = "Reduce nitrogen fertilizers; add carbon-rich matter; irrigate moderately."
-        nitrogen_range = "91 – 120"
-    else:
-        category = "Excessive Nitrogen Soil (Overfertilized)"
-        category_class = "excessive"
-        description = "Overfertilized; salt buildup, root inhibition, biological inactivity."
-        tips = "Stop N fertilizers; grow nitrogen-consuming crops; apply compost with high C:N ratio."
-        nitrogen_range = "121 – 140+"
-    
-    # Tampilkan hasil
-    st.markdown("### 📊 Soil Analysis Results")
-    
-    # Animasi count-up untuk nilai nitrogen
-    nitrogen_placeholder = st.empty()
-    for i in range(0, int(result) + 1, max(1, int(result / 50))):
-        nitrogen_placeholder.markdown(f'<div class="nitrogen-value">{i:.1f} N</div>', unsafe_allow_html=True)
-        time.sleep(0.03)
-    
-    # Progress bar animasi
-    st.markdown("### Soil Nitrogen Level")
-    bar_placeholder = st.empty()
-    
-    # Animasikan progress bar
-    for i in range(0, 101, 2):
-        current_progress = progress_percentage * (i / 100.0)
-        bar_html = f"""
-        <div class="soil-bar-container">
-            <div class="soil-bar-fill" style="width: {current_progress * 100:.1f}%;"></div>
-        </div>
-        <div class="bar-labels">
-            <span>0 (Min)</span>
-            <span>140 (Max)</span>
-        </div>
-        """
-        bar_placeholder.markdown(bar_html, unsafe_allow_html=True)
-        time.sleep(0.02)
-    
-    # Tampilkan kategori dan rekomendasi
-    st.markdown(f"""
-    <div class="category-card {category_class}">
-        <div class="category-title">{category}</div>
-        <div><strong>Nitrogen Range:</strong> {nitrogen_range}</div>
-        <div><strong>Description:</strong> {description}</div>
-        <div class="tips-section">
-            <strong>🌿 Tips & Recommendations:</strong><br>
-            {tips}
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    # Tombol untuk reset prediksi
-    col1, col2, col3 = st.columns([1, 2, 1])
-    with col2:
-        if st.button('🔄 Make New Prediction', use_container_width=True):
-            st.session_state.prediction_made = False
-            st.session_state.prediction_result = None
-            st.rerun()
-
-# Footer
+# Footer informatif
 st.markdown("""
 <div style="text-align: center; margin-top: 3rem; color: #88ccaa; font-size: 0.9rem;">
     <hr style="border: 0.5px solid rgba(255, 255, 255, 0.1); margin: 2rem 0;">
