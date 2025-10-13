@@ -2,14 +2,12 @@ import streamlit as st
 from predictor import predict
 import time
 
-# Konfigurasi halaman
 st.set_page_config(
     page_title="Soil Intelligence Dashboard",
     page_icon="🌱",
     layout="centered"
 )
 
-# CSS inline untuk styling modern
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -146,8 +144,7 @@ st.markdown("""
         padding: 0 !important;
         margin: 0 !important;
     }
-    
-    /* Menghilangkan background pada semua elemen label slider */
+
     .stSlider label {
         background-color: transparent !important;
     }
@@ -205,7 +202,6 @@ if 'air_temp' not in st.session_state:
     for key in slider_configs:
         st.session_state[key] = slider_configs[key]['default']
 
-# Membuat slider dan input number untuk setiap parameter
 values = {}
 for key, config in slider_configs.items():
     col1, col2 = st.columns([3, 1])
