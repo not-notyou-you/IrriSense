@@ -2,6 +2,13 @@ import streamlit as st
 from predictor import predict
 import time
 
+# Konfigurasi halaman
+st.set_page_config(
+    page_title="Soil Intelligence Dashboard",
+    page_icon="🌱",
+    layout="centered"
+)
+
 # CSS inline untuk styling modern
 st.markdown("""
 <style>
