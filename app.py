@@ -1,6 +1,6 @@
 import streamlit as st
-from predictor import predict
 import time
+from predictor import predict
 
 # Konfigurasi halaman
 st.set_page_config(
@@ -15,7 +15,7 @@ st.markdown("""
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
     
     .main {
-        background: linear-gradient(135deg, #0c1f14 0%, #1a3c2b 100%);
+        background: linear-gradient(135deg, #0c2b26 0%, #1a3d34 50%, #2d5c4f 100%);
         font-family: 'Inter', sans-serif;
     }
     
@@ -42,7 +42,7 @@ st.markdown("""
     
     .subtitle {
         font-size: 1.2rem;
-        color: #88ccaa;
+        color: #a8d5ba;
         font-weight: 300;
         letter-spacing: 1px;
     }
@@ -50,25 +50,77 @@ st.markdown("""
     .input-section {
         background: rgba(255, 255, 255, 0.05);
         backdrop-filter: blur(10px);
-        border-radius: 15px;
+        border-radius: 20px;
         padding: 2rem;
         margin: 2rem 0;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(0, 255, 136, 0.2);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     }
     
-    .predict-btn-container {
+    .slider-container {
+        margin-bottom: 1.5rem;
+    }
+    
+    .slider-label {
+        color: #e0f7e9;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    
+    .input-row {
         display: flex;
-        justify-content: center;
-        margin: 2rem 0;
+        align-items: center;
+        gap: 1rem;
     }
     
-    @keyframes slideInUp {
-        0% { opacity: 0; transform: translateY(20px); }
+    .slider-col {
+        flex: 1;
+    }
+    
+    .input-col {
+        width: 120px;
+    }
+    
+    .stSlider > div > div > div {
+        background: linear-gradient(90deg, #00ff88 0%, #00ccff 100%);
+    }
+    
+    .predict-button {
+        background: linear-gradient(45deg, #00ff88, #00ccff);
+        border: none;
+        color: #0c2b26;
+        font-weight: 600;
+        padding: 0.75rem 2rem;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        margin: 1rem 0;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+    
+    .predict-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 255, 136, 0.4);
+    }
+    
+    .result-section {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin: 2rem 0;
+        border: 1px solid rgba(0, 255, 136, 0.3);
+        animation: slideUp 0.8s ease-out;
+    }
+    
+    @keyframes slideUp {
+        0% { opacity: 0; transform: translateY(30px); }
         100% { opacity: 1; transform: translateY(0); }
     }
     
     .nitrogen-value {
-        font-size: 3rem;
+        font-size: 4rem;
         font-weight: 700;
         text-align: center;
         background: linear-gradient(45deg, #00ff88, #00ccff);
@@ -78,110 +130,34 @@ st.markdown("""
         margin: 1rem 0;
     }
     
-    .soil-bar-container {
-        background: rgba(255, 255, 255, 0.1);
-        height: 40px;
-        border-radius: 20px;
-        margin: 2rem 0;
-        position: relative;
-        overflow: hidden;
-    }
-    
-    .soil-bar-fill {
-        height: 100%;
-        border-radius: 20px;
-        background: linear-gradient(90deg, #8B4513 0%, #CD853F 50%, #00ff88 100%);
-        transition: width 2s ease-in-out;
-        position: relative;
-    }
-    
-    .bar-labels {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 0.5rem;
-        color: #88ccaa;
-        font-size: 0.9rem;
-    }
-    
     .category-card {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
         padding: 1.5rem;
         margin: 1rem 0;
-        border-left: 4px solid;
-        animation: fadeIn 1s ease-out;
+        border-left: 4px solid #00ff88;
     }
-    
-    @keyframes fadeIn {
-        0% { opacity: 0; }
-        100% { opacity: 1; }
-    }
-    
-    .very-poor { border-left-color: #8B4513; }
-    .low { border-left-color: #CD853F; }
-    .moderate { border-left-color: #32CD32; }
-    .high { border-left-color: #228B22; }
-    .excessive { border-left-color: #006400; }
     
     .category-title {
-        font-size: 1.3rem;
+        color: #00ff88;
         font-weight: 600;
+        font-size: 1.3rem;
         margin-bottom: 0.5rem;
     }
     
-    .tips-section {
-        background: rgba(139, 69, 19, 0.1);
+    .progress-bar {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.2);
         border-radius: 10px;
-        padding: 1rem;
-        margin-top: 1rem;
-        border-left: 4px solid #32CD32;
+        margin: 1rem 0;
+        overflow: hidden;
     }
     
-    /* Styling untuk slider dengan gradasi coklat ke hijau */
-    .stSlider > div > div > div {
-        background: linear-gradient(90deg, #8B4513 0%, #CD853F 25%, #32CD32 50%, #228B22 75%, #006400 100%) !important;
-    }
-    
-    .stSlider > div > div > div > div {
-        background-color: #ffffff !important;
-    }
-    
-    /* Menghilangkan background color pada label min dan max slider */
-    .stSlider > div > div > div > div > div:first-child,
-    .stSlider > div > div > div > div > div:last-child {
-        background-color: transparent !important;
-        color: #88ccaa !important;
-        font-size: 0.8rem !important;
-    }
-    
-    /* Styling untuk number input */
-    .stNumberInput > div > div > input {
-        background: rgba(255, 255, 255, 0.1) !important;
-        border: 1px solid rgba(255, 255, 255, 0.2) !important;
-        color: white !important;
-        border-radius: 8px !important;
-    }
-    
-    /* Tombol predict styling */
-    .stButton > button {
-        background: linear-gradient(45deg, #8B4513, #32CD32) !important;
-        border: none !important;
-        color: white !important;
-        padding: 12px 40px !important;
-        border-radius: 25px !important;
-        font-weight: 700 !important;
-        font-size: 1.1rem !important;
-        cursor: pointer !important;
-        transition: all 0.3s ease !important;
-        width: auto !important;
-        min-width: 250px !important;
-        box-shadow: 0 4px 15px rgba(50, 205, 50, 0.3) !important;
-    }
-    
-    .stButton > button:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 6px 20px rgba(50, 205, 50, 0.4) !important;
-        background: linear-gradient(45deg, #CD853F, #228B22) !important;
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff6b6b, #ffa500, #00ff88, #00ccff);
+        border-radius: 10px;
+        transition: width 2s ease-in-out;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -194,221 +170,193 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# Section input
+# Section input dengan styling modern
 st.markdown('<div class="input-section">', unsafe_allow_html=True)
-st.markdown("### 🌡️ Soil & Environmental Parameters")
 
-# Konfigurasi slider dengan nilai default
+# Konfigurasi slider
 slider_configs = {
-    'air_temp': {'min': 13.89, 'max': 38.02, 'label': 'Air Temperature (°C)', 'step': 0.1, 'default': 25.0},
-    'wind_speed': {'min': 1.41, 'max': 19.85, 'label': 'Wind Speed (Km/h)', 'step': 0.1, 'default': 10.0},
-    'pressure': {'min': 101.00, 'max': 101.86, 'label': 'Pressure (KPa)', 'step': 0.01, 'default': 101.0},
-    'k': {'min': 5.00, 'max': 85.00, 'label': 'Potassium (K)', 'step': 0.1, 'default': 5.0}
+    'air_temp': {'min': 13.89, 'max': 38.02, 'label': '🌡️ Air Temperature (C)', 'step': 0.1},
+    'wind_speed': {'min': 1.41, 'max': 19.85, 'label': '💨 Wind Speed (Km/h)', 'step': 0.1},
+    'pressure': {'min': 101.00, 'max': 101.86, 'label': '📊 Pressure (KPa)', 'step': 0.01},
+    'k': {'min': 5.00, 'max': 85.00, 'label': '🧪 K Value', 'step': 0.1}
 }
 
-# Inisialisasi session state untuk nilai input
-if 'air_temp' not in st.session_state:
-    for key in slider_configs:
-        st.session_state[key] = slider_configs[key]['default']
-
-# Membuat slider dan input number untuk setiap parameter
+# Input variables dengan slider dan input manual
 values = {}
 for key, config in slider_configs.items():
+    st.markdown(f'<div class="slider-container">', unsafe_allow_html=True)
+    st.markdown(f'<span class="slider-label">{config["label"]}</span>', unsafe_allow_html=True)
+    
     col1, col2 = st.columns([3, 1])
     
     with col1:
-        # Slider dengan batas maksimal
         slider_value = st.slider(
-            config['label'],
-            min_value=config['min'],
-            max_value=config['max'],
-            value=st.session_state[key],
+            "",
+            min_value=float(config['min']),
+            max_value=float(config['max']),
+            value=float((config['min'] + config['max']) / 2),
             step=config['step'],
-            key=f"{key}_slider"
+            key=f"{key}_slider",
+            label_visibility="collapsed"
         )
-        values[key] = slider_value
     
     with col2:
-        # Input number tanpa batas maksimal
-        manual_input = st.number_input(
-            f"{config['label']} Value",
-            min_value=None,
-            max_value=None,
+        manual_value = st.number_input(
+            "",
+            min_value=float(config['min']),
+            max_value=float(config['max']),
             value=slider_value,
             step=config['step'],
             key=f"{key}_input",
             label_visibility="collapsed"
         )
-        
-        # Sync antara slider dan input manual
-        if manual_input != slider_value:
-            # Untuk slider, kita tetap batasi pada nilai maksimal
-            clamped_value = min(max(manual_input, config['min']), config['max'])
-            st.session_state[key] = clamped_value
-            st.rerun()
+    
+    # Sync slider dan input manual
+    values[key] = manual_value
+    if manual_value != slider_value:
+        st.session_state[f"{key}_slider"] = manual_value
+    
+    st.markdown('</div>', unsafe_allow_html=True)
 
-# Hitung interaksi
+# Hitung variabel interaksi
 temp_pressure_interaction = values['air_temp'] * values['pressure']
 k_n_ratio = values['k'] / (values['air_temp'] + 1e-5)
 
+# Tombol predict dengan styling khusus
+predict_clicked = st.button(
+    '🧠 PREDICT NITROGEN LEVEL',
+    use_container_width=True,
+    type="primary"
+)
+
 st.markdown('</div>', unsafe_allow_html=True)
 
-# Tombol predict
-st.markdown("""
-<style>
-    .stButton > button {
-        background: linear-gradient(45deg, #8B4513, #32CD32) !important;
-        border: none !important;
-        color: white !important;
-        padding: 12px 40px !important;
-        border-radius: 25px !important;
-        font-weight: 700 !important;
-        font-size: 1.1rem !important;
-        cursor: pointer !important;
-        transition: all 0.3s ease !important;
-        width: auto !important;
-        min-width: 250px !important;
-        box-shadow: 0 4px 15px rgba(50, 205, 50, 0.3) !important;
-    }
+# Fungsi animasi count-up
+def animate_count_up(target_value, duration=2.0):
+    progress_bar = st.empty()
+    value_display = st.empty()
     
-    .stButton > button:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 6px 20px rgba(50, 205, 50, 0.4) !important;
-        background: linear-gradient(45deg, #CD853F, #228B22) !important;
+    start_value = 0
+    end_value = target_value
+    steps = 60
+    step_duration = duration / steps
+    
+    progress_container = st.empty()
+    
+    for i in range(steps + 1):
+        current_value = start_value + (end_value - start_value) * (i / steps)
+        
+        # Progress bar
+        progress_percentage = min(current_value / 140.0, 1.0)  # Normalize to 140 max
+        progress_html = f"""
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: {progress_percentage * 100}%"></div>
+        </div>
+        """
+        progress_container.markdown(progress_html, unsafe_allow_html=True)
+        
+        # Value display
+        value_display.markdown(
+            f'<div class="nitrogen-value">{current_value:.1f}</div>',
+            unsafe_allow_html=True
+        )
+        
+        time.sleep(step_duration)
+    
+    return end_value
+
+# Kategori kesuburan tanah
+fertility_categories = {
+    "Very Poor Nitrogen Soil": {
+        "range": "0 – 20",
+        "description": "Extremely deficient in nitrogen; plants appear pale green or yellowish.",
+        "tips": "Apply composted manure or green manure crops; rotate with legumes; avoid overwatering.",
+        "color": "#ff6b6b"
+    },
+    "Low Nitrogen Soil": {
+        "range": "21 – 50", 
+        "description": "Low nitrogen levels; yields below optimal.",
+        "tips": "Use balanced NPK fertilizers; return crop residues; practice mulching.",
+        "color": "#ffa500"
+    },
+    "Moderate Nitrogen Soil (Optimal Range)": {
+        "range": "51 – 90",
+        "description": "Ideal nitrogen level for most crops; healthy growth and yield.",
+        "tips": "Maintain through moderate fertilization and crop rotation; test soil regularly.", 
+        "color": "#00ff88"
+    },
+    "High Nitrogen Soil": {
+        "range": "91 – 120",
+        "description": "Excess nitrogen; excessive leaf growth, reduced fruiting.",
+        "tips": "Reduce nitrogen fertilizers; add carbon-rich matter; irrigate moderately.",
+        "color": "#00ccff"
+    },
+    "Excessive Nitrogen Soil (Overfertilized)": {
+        "range": "121 – 140+",
+        "description": "Overfertilized; salt buildup, root inhibition, biological inactivity.",
+        "tips": "Stop N fertilizers; grow nitrogen-consuming crops; apply compost with high C:N ratio.",
+        "color": "#ff00ff"
     }
-</style>
-""", unsafe_allow_html=True)
+}
 
-# Container untuk tombol yang terpusat
-col1, col2, col3 = st.columns([1, 2, 1])
-with col2:
-    predict_clicked = st.button('🌱 Predict Nitrogen Soil Level')
-
-# Section hasil prediksi - SEDERHANA dan LANGSUNG
+# Handle prediksi
 if predict_clicked:
-    # Scroll ke hasil prediksi
-    st.markdown("""
-    <script>
-        setTimeout(function() {
-            window.scrollTo({
-                top: document.body.scrollHeight,
-                behavior: 'smooth'
-            });
-        }, 100);
-    </script>
-    """, unsafe_allow_html=True)
-    
-    # Gunakan nilai aktual dari input untuk prediksi
-    actual_values = {
-        'air_temp': st.session_state.get(f"air_temp_input", values['air_temp']),
-        'wind_speed': st.session_state.get(f"wind_speed_input", values['wind_speed']),
-        'pressure': st.session_state.get(f"pressure_input", values['pressure']),
-        'k': st.session_state.get(f"k_input", values['k'])
-    }
-    
-    # Hitung ulang interaksi dengan nilai aktual
-    temp_pressure_interaction_actual = actual_values['air_temp'] * actual_values['pressure']
-    k_n_ratio_actual = actual_values['k'] / (actual_values['air_temp'] + 1e-5)
-    
     input_data = [
-        actual_values['air_temp'], 
-        actual_values['wind_speed'], 
-        actual_values['pressure'], 
-        actual_values['k'], 
-        temp_pressure_interaction_actual, 
-        k_n_ratio_actual
+        values['air_temp'], 
+        values['wind_speed'], 
+        values['pressure'], 
+        values['k'],
+        temp_pressure_interaction, 
+        k_n_ratio
     ]
     
-    # Debug: Tampilkan input data
-    st.write("Debug Input Data:", input_data)
+    result = predict(input_data)
     
-    try:
-        result = predict(input_data)
-        
-        # Normalisasi hasil untuk progress bar (0-140)
-        progress_percentage = min(result / 140.0, 1.0)
-        
-        # Tentukan kategori tanah dengan informasi lengkap
-        if result <= 20:
-            category = "Very Poor Nitrogen Soil"
-            category_class = "very-poor"
-            description = "Extremely deficient in nitrogen; plants appear pale green or yellowish."
-            tips = "Apply composted manure or green manure crops; rotate with legumes; avoid overwatering."
-            nitrogen_range = "0 – 20"
-        elif result <= 50:
-            category = "Low Nitrogen Soil"
-            category_class = "low"
-            description = "Low nitrogen levels; yields below optimal."
-            tips = "Use balanced NPK fertilizers; return crop residues; practice mulching."
-            nitrogen_range = "21 – 50"
-        elif result <= 90:
-            category = "Moderate Nitrogen Soil (Optimal Range)"
-            category_class = "moderate"
-            description = "Ideal nitrogen level for most crops; healthy growth and yield."
-            tips = "Maintain through moderate fertilization and crop rotation; test soil regularly."
-            nitrogen_range = "51 – 90"
-        elif result <= 120:
-            category = "High Nitrogen Soil"
-            category_class = "high"
-            description = "Excess nitrogen; excessive leaf growth, reduced fruiting."
-            tips = "Reduce nitrogen fertilizers; add carbon-rich matter; irrigate moderately."
-            nitrogen_range = "91 – 120"
-        else:
-            category = "Excessive Nitrogen Soil (Overfertilized)"
-            category_class = "excessive"
-            description = "Overfertilized; salt buildup, root inhibition, biological inactivity."
-            tips = "Stop N fertilizers; grow nitrogen-consuming crops; apply compost with high C:N ratio."
-            nitrogen_range = "121 – 140+"
-        
-        # Tampilkan hasil dengan animasi
-        st.markdown("### 📊 Soil Analysis Results")
-        
-        # Animasi count-up untuk nilai nitrogen
-        placeholder = st.empty()
-        for i in range(0, int(result) + 1, max(1, int(result / 50))):
-            placeholder.markdown(f'<div class="nitrogen-value">{i:.1f} N</div>', unsafe_allow_html=True)
-            time.sleep(0.03)
-        
-        # Progress bar animasi
-        st.markdown("### Soil Nitrogen Level")
-        bar_placeholder = st.empty()
-        
-        # Animasikan progress bar
-        for i in range(0, 101, 2):
-            current_progress = progress_percentage * (i / 100.0)
-            bar_html = f"""
-            <div class="soil-bar-container">
-                <div class="soil-bar-fill" style="width: {current_progress * 100:.1f}%;"></div>
-            </div>
-            <div class="bar-labels">
-                <span>0 (Min)</span>
-                <span>140 (Max)</span>
-            </div>
-            """
-            bar_placeholder.markdown(bar_html, unsafe_allow_html=True)
-            time.sleep(0.02)
-        
-        # Tampilkan kategori dan rekomendasi dengan informasi lengkap
-        st.markdown(f"""
-        <div class="category-card {category_class}">
-            <div class="category-title">{category}</div>
-            <div><strong>Nitrogen Range:</strong> {nitrogen_range}</div>
-            <div><strong>Description:</strong> {description}</div>
-            <div class="tips-section">
-                <strong>🌿 Tips & Recommendations:</strong><br>
-                {tips}
-            </div>
+    # Section hasil prediksi
+    st.markdown('<div class="result-section">', unsafe_allow_html=True)
+    
+    st.markdown('<div style="text-align: center; color: #e0f7e9; font-size: 1.5rem; margin-bottom: 1rem;">🎯 PREDICTION RESULT</div>', unsafe_allow_html=True)
+    
+    # Animasi count-up
+    final_value = animate_count_up(result, duration=2.0)
+    
+    # Tentukan kategori
+    category = None
+    if result <= 20:
+        category = "Very Poor Nitrogen Soil"
+    elif result <= 50:
+        category = "Low Nitrogen Soil"
+    elif result <= 90:
+        category = "Moderate Nitrogen Soil (Optimal Range)"
+    elif result <= 120:
+        category = "High Nitrogen Soil"
+    else:
+        category = "Excessive Nitrogen Soil (Overfertilized)"
+    
+    # Tampilkan kategori
+    category_info = fertility_categories[category]
+    
+    st.markdown(f"""
+    <div class="category-card">
+        <div class="category-title">{category}</div>
+        <div style="color: #b8e6cf; margin-bottom: 0.5rem;">
+            <strong>Range:</strong> {category_info['range']} N
         </div>
-        """, unsafe_allow_html=True)
-        
-    except Exception as e:
-        st.error(f"Error dalam melakukan prediksi: {str(e)}")
-        st.info("Pastikan file predictor.py dan model sudah tersedia dengan benar.")
+        <div style="color: #c8f0dc; margin-bottom: 1rem;">
+            {category_info['description']}
+        </div>
+        <div style="color: #d4f7e4;">
+            <strong>💡 Recommendations:</strong> {category_info['tips']}
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    st.markdown('</div>', unsafe_allow_html=True)
 
-# Footer informatif
+# Footer
 st.markdown("""
-<div style="text-align: center; margin-top: 3rem; color: #88ccaa; font-size: 0.9rem;">
-    <hr style="border: 0.5px solid rgba(255, 255, 255, 0.1); margin: 2rem 0;">
-    Soil Intelligence Dashboard • Powered by Machine Learning • Optimize Your Agriculture
+<div style="text-align: center; color: #88c9a8; margin-top: 3rem; padding: 1rem;">
+    <hr style="border: none; height: 1px; background: linear-gradient(90deg, transparent, #00ff88, transparent); margin: 2rem 0;">
+    Soil Intelligence Dashboard v1.0 • Powered by AI & Environmental Science
 </div>
 """, unsafe_allow_html=True)
