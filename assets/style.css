@@ -70,3 +70,10 @@
 
 /* Streamlit memberi margin bawah negatif yang membuat isi saling menutupi */
 .stMarkdown [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+
+.count.still { animation: none; }
+.stale { color: var(--amber); font-weight: 600; margin: 0 0 .9rem; }
+.stButton button[kind="primary"] { margin-top: 1rem; min-height: 48px; border: 0; border-radius: 12px; background: var(--leaf); color: #12210f; }
+.stButton button[kind="primary"] p { font-weight: 600; font-size: 1.05rem; }
+.stButton button[kind="primary"]:hover { background: #b3e281; color: #12210f; }
+.stButton button[kind="primary"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }

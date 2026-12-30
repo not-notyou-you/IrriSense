@@ -12,7 +12,9 @@ WET_LEVEL = 70  # di atas batas siram tertinggi yang umum pada data (69)
 
 @lru_cache(maxsize=1)
 def load_bundle():
-    return joblib.load(MODEL_PATH)
+    bundle = joblib.load(MODEL_PATH)
+    bundle['model'].n_jobs = 1  # lebih cepat untuk prediksi kecil
+    return bundle
 
 
 def _sweep(bundle, base, column, values):

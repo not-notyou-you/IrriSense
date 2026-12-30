@@ -1,4 +1,5 @@
 import base64
+import time as clock
 from pathlib import Path
 
 import streamlit as st
@@ -69,9 +70,9 @@ def number_row(column):
     return st.session_state[slider]
 
 
-def count(value):
+def count(value, animate=True):
     """Angka yang menghitung naik; teks aslinya tetap terbaca pembaca layar."""
-    return f'<span class="sr">{value}</span><span class="count" style="--to:{value}" aria-hidden="true"></span>'
+    return f'<span class="sr">{value}</span><span class="count{"" if animate else " still"}" style="--to:{value}" aria-hidden="true"></span>'
 
 
 def soil_profile(moisture, limit, watering):
@@ -86,12 +87,12 @@ def soil_profile(moisture, limit, watering):
             f'<div class="mark now" style="bottom:{height(moisture):.1f}%">Sekarang {moisture}</div></div>')
 
 
-def result_html(result, moisture, time):
+def result_html(result, moisture, time, animate=True):
     seconds, limit = result['sisa_detik'], result['batas_siram']
     watering, timeline = result['status'] == 'ON', ''
     if watering:
         status = f'{ICONS["drop"]}Pompa ON'
-        answer = f'{count(seconds)} detik lagi' if seconds is not None else 'Sedang disiram'
+        answer = f'{count(seconds, animate)} detik lagi' if seconds is not None else 'Sedang disiram'
         detail = 'Perkiraan sisa waktu sampai pompa berhenti.'
         if seconds is not None:
             stop = time + seconds
@@ -100,7 +101,7 @@ def result_html(result, moisture, time):
     else:
         status = f'{ICONS["off"]}Pompa OFF'
         if limit is not None:
-            answer = f'Tunggu turun {count(moisture - limit)} poin'
+            answer = f'Tunggu turun {count(moisture - limit, animate)} poin'
             detail = f'Siram saat Soil Moisture mencapai {limit}. Sekarang masih {moisture}.'
         elif result['peringatan']:
             answer, detail = 'Tidak perlu disiram', result['keterangan'] + '.'
@@ -116,12 +117,58 @@ render(f'<style>{load_css()}</style>')
 logo = (ASSETS / 'favicon.svg').read_text(encoding='utf-8')
 render(f'<div class="brand">{logo}<div><div class="name" role="heading" aria-level="1">IrriSense</div><p>Kapan mulai menyiram, dan kapan berhenti.</p></div></div>')
 
+cached_advise = st.cache_data(max_entries=500, show_spinner=False)(advise)
+
+
+def show_manual(values):
+    shown = st.session_state.get('predicted')
+    if shown is None:
+        render('<div class="answer">Belum ada prediksi</div><p class="detail">Atur kondisi, lalu tekan Prediksi.</p>'
+               + soil_profile(values[0], None, False))
+        return
+    if shown != values:
+        render('<p class="stale">Kondisi sudah diubah. Tekan Prediksi untuk memperbarui hasil.</p>')
+    render(result_html(cached_advise(*shown), shown[0], shown[3]))
+
+
+def show_auto(values):
+    """Hasil mengikuti slider; saat pompa ON, sisa detik menghitung mundur."""
+    if st.session_state.get('auto_values') != values:
+        st.session_state.auto_values, st.session_state.auto_start = values, clock.time()
+    moisture, temperature, humidity, start = values
+    total = cached_advise(*values)['sisa_detik'] or 0
+
+    def elapsed():
+        return min(int(clock.time() - st.session_state.auto_start), total)
+
+    running = elapsed() < total
+
+    @st.fragment(run_every=1 if running else None)
+    def live():
+        passed = elapsed()
+        now = start + passed
+        render(result_html(cached_advise(moisture, temperature, humidity, now), moisture, now, animate=passed == 0))
+        if running and passed >= total:
+            st.rerun()  # pompa berhenti, hitung mundur dimatikan
+
+    live()
+
+
 left, right = st.columns([1, 1.15], gap='medium')
 with left, st.container(key='inputs'):
     render('<div class="panel-title" role="heading" aria-level="2">Kondisi saat ini</div>')
+    mode = st.radio('Mode prediksi', ['Manual', 'Otomatis'], key='mode', horizontal=True,
+                    help='Manual: tekan tombol Prediksi. Otomatis: hasil mengikuti slider dan sisa detik menghitung mundur.')
     values = [number_row(column) for column in INPUTS]
+    if mode == 'Manual' and st.button('Prediksi', key='predict', type='primary', width='stretch'):
+        st.session_state.predicted = values
+    if mode == 'Manual':
+        st.session_state.pop('auto_values', None)
 with right, st.container(key='result'):
-    render(result_html(advise(*values), values[0], values[3]))
+    if mode == 'Manual':
+        show_manual(values)
+    else:
+        show_auto(values)
 
 render('<p class="foot">Demo dengan model Random Forest dan '
         '<a href="https://www.kaggle.com/datasets/nelakurthisudheer/dataset-for-predicting-watering-the-plants" target="_blank">dataset TARP</a>. '
